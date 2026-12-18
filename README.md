@@ -123,3 +123,12 @@ install · installable PWA · daily on-device notification carrying the words +
 "haven't studied yet" nudge · progress and streak persist locally · keyboard
 focus visible, reduced-motion respected · no backend, no data leaves the device ·
 decisions recorded in `docs/`.
+
+## License
+
+Dual-licensed, at your option, under either of:
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+© Luigi Palese
