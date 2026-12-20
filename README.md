@@ -1,5 +1,9 @@
 # Ludus
 
+[![Live](https://img.shields.io/badge/live-vocab.novus--opus.ch-7E9B6A?style=flat-square)](https://vocab.novus-opus.ch) [![PWA](https://img.shields.io/badge/PWA-installable-7E9B6A?style=flat-square)](https://vocab.novus-opus.ch) [![License](https://img.shields.io/badge/license-AGPL--3.0-5B84B1?style=flat-square)](LICENSE)
+
+<p align="center"><img src="docs/screenshot-today.png" alt="Ludus — today’s words in the week’s language, glossed in the other three" width="330"></p>
+
 A learn-by-playing vocabulary PWA. Four advanced words a day in **Italian,
 German, English and French** — each glossed in the other three — plus active
 study modes to make them stick: flashcards, an arcade of quick games (match,
