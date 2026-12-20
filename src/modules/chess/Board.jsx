@@ -1,0 +1,101 @@
+// modules/chess/Board.jsx — the board, in the Ludus hand. It renders the matrix
+// it is handed (chess.js board()), never moving a piece on its own: a click
+// selects one of the solver's pieces and shows where it may go; a click on a
+// target calls onPick. Wrong moves are the parent's business — here the piece
+// simply stays put. Dark desaturated squares, tonal pieces, green only as the
+// accent: last move tinted, legal moves as dots, a capture as a ring, check as
+// a glow.
+import { useState } from 'react';
+
+const GLYPH = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+const FILES = 'abcdefgh';
+
+export default function Board({ board, orientation = 'w', last, check, hint, interactive, getTargets, onPick }) {
+  const [sel, setSel] = useState(null);
+  const [promo, setPromo] = useState(null);
+
+  const cellAt = (name) => {
+    const fi = FILES.indexOf(name[0]);
+    const ri = 8 - Number(name[1]);
+    return board[ri] ? board[ri][fi] : null;
+  };
+  const targets = sel ? new Set(getTargets(sel)) : new Set();
+
+  const rowOrder = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+  const colOrder = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+
+  function pick(name) {
+    if (!interactive) return;
+    const cell = cellAt(name);
+    if (sel && sel !== name) {
+      if (targets.has(name)) {
+        const from = cellAt(sel);
+        if (from && from.type === 'p' && (name[1] === '8' || name[1] === '1')) {
+          setPromo({ from: sel, to: name, color: from.color });
+          return;
+        }
+        onPick(sel, name);
+        setSel(null);
+        return;
+      }
+    }
+    if (cell && cell.color === orientation) setSel(name === sel ? null : name);
+    else setSel(null);
+  }
+
+  function choosePromo(piece) {
+    const p = promo;
+    setPromo(null);
+    setSel(null);
+    onPick(p.from, p.to, piece);
+  }
+
+  return (
+    <div className="chess-wrap">
+      <div className="chess-board" role="group" aria-label="Schachbrett">
+        {rowOrder.map((ri) => (
+          <>
+            <div className="chess-coord chess-rank">{8 - ri}</div>
+            {colOrder.map((fi) => {
+              const name = FILES[fi] + (8 - ri);
+              const cell = board[ri][fi];
+              const lightSq = (fi + (8 - ri)) % 2 === 1;
+              const isTarget = targets.has(name);
+              const classes = ['chess-sq', lightSq ? 'l' : 'd'];
+              if (last && (last.from === name || last.to === name)) classes.push('last');
+              if (name === sel) classes.push('sel');
+              if (name === hint) classes.push('hint');
+              if (check === name) classes.push('check');
+              return (
+                <div
+                  className={classes.join(' ')}
+                  role={interactive ? 'button' : undefined}
+                  tabIndex={interactive ? 0 : undefined}
+                  aria-label={name}
+                  onClick={() => pick(name)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(name); } }}
+                >
+                  {cell && <span className={'chess-pc ' + (cell.color === 'w' ? 'w' : 'b')}>{GLYPH[cell.type]}</span>}
+                  {isTarget && (cell ? <span className="chess-ring" /> : <span className="chess-dot" />)}
+                </div>
+              );
+            })}
+          </>
+        ))}
+        <div className="chess-coord chess-corner" />
+        {colOrder.map((fi) => (
+          <div className="chess-coord chess-file">{FILES[fi]}</div>
+        ))}
+      </div>
+      {promo && (
+        <div className="chess-promo" role="dialog" aria-label="Umwandlung wählen">
+          {['q', 'r', 'b', 'n'].map((pc) => (
+            <button className="chess-promo-btn" onClick={() => choosePromo(pc)} aria-label={'Umwandeln in ' + pc}>
+              <span className={'chess-pc ' + (promo.color === 'w' ? 'w' : 'b')}>{GLYPH[pc]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

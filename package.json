@@ -11,6 +11,7 @@
     "preview": "vite preview --port 4173"
   },
   "dependencies": {
+    "chess.js": "^1.4.0",
     "preact": "^10.24.0"
   },
   "devDependencies": {

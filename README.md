@@ -19,7 +19,12 @@ no login, no server.
 - **Cards & Arcade** — flashcards and quick games over the whole bank.
 - **Review** — spaced repetition schedules what's due.
 - **Browse & Progress** — the whole word bank, filters, streak and stats.
+- **Chess** — a tactics trainer on the same spaced-repetition schedule (see below).
 - Everything is kept on-device; nothing leaves your phone.
+
+## Chess
+
+A second subject, in the same spirit: a tactics trainer on real puzzles from the open [Lichess puzzle database](https://database.lichess.org/) (CC0). You play the solution on a board drawn in Ludus's own hand — dark squares, tonal pieces, green only as the accent — and each solve feeds the same spaced-repetition schedule as the words: a clean solve comes back later, a stumble returns today.
 
 ## Run locally
 
