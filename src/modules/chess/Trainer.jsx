@@ -3,25 +3,18 @@
 // and when a puzzle is done folds the result into the little spaced-repetition
 // record so it comes back on its own schedule — the same idea as the daily
 // words, on a board. Help used (a hint or the revealed line) means the puzzle
-// is not counted as clean and returns sooner.
+// is not counted as clean and returns sooner. A puzzle opened from the library
+// is shown directly; "Nächste" then returns to the scheduled queue.
 import { useEffect, useMemo, useState } from 'react';
 import Board from './Board.jsx';
 import { createSession } from './engine.js';
 import PUZZLES from './data/puzzles.json';
+import { MOTIF, BAND } from './labels.js';
 import { SRS_KEY, STATS_KEY, schedule, isDue, todayKey, tallyStats } from './srs.js';
 
-const MOTIF = {
-  mateIn1: 'Matt in 1', mateIn2: 'Matt in 2', mateIn3: 'Matt in 3', fork: 'Gabel',
-  pin: 'Fesselung', skewer: 'Spieß', hangingPiece: 'Hängende Figur',
-  discoveredAttack: 'Abzug', doubleCheck: 'Doppelschach', backRankMate: 'Grundreihenmatt',
-  deflection: 'Ablenkung', sacrifice: 'Opfer', trappedPiece: 'Gefangene Figur',
-  interference: 'Unterbrechung', clearance: 'Räumung', attraction: 'Hinlenkung',
-  xRayAttack: 'Röntgenangriff', smotheredMate: 'Ersticktes Matt', promotion: 'Umwandlung',
-  intermezzo: 'Zwischenzug', capturingDefender: 'Verteidiger schlagen', promotion2: 'Umwandlung'
-};
-const BAND = { easy: 'leicht', medium: 'mittel', hard: 'schwer' };
 const BAND_ORDER = { easy: 0, medium: 1, hard: 2 };
 const FILES = 'abcdefgh';
+const BY_ID = Object.fromEntries(PUZZLES.map((p) => [p.id, p]));
 
 function kingSquare(board, color) {
   for (let ri = 0; ri < 8; ri++) for (let fi = 0; fi < 8; fi++) {
@@ -32,16 +25,14 @@ function kingSquare(board, color) {
 }
 
 function buildQueue(srs, today) {
-  const due = PUZZLES.filter((p) => srs[p.id] && isDue(srs[p.id], today))
-    .sort((a, b) => a.rating - b.rating);
-  const fresh = PUZZLES.filter((p) => !srs[p.id])
-    .sort((a, b) => (BAND_ORDER[a.band] - BAND_ORDER[b.band]) || (a.rating - b.rating));
+  const due = PUZZLES.filter((p) => srs[p.id] && isDue(srs[p.id], today)).sort((a, b) => a.rating - b.rating);
+  const fresh = PUZZLES.filter((p) => !srs[p.id]).sort((a, b) => (BAND_ORDER[a.band] - BAND_ORDER[b.band]) || (a.rating - b.rating));
   const q = [...due, ...fresh];
   if (q.length) return q;
   return [...PUZZLES].sort((a, b) => (srs[a.id]?.due || '').localeCompare(srs[b.id]?.due || '') || a.rating - b.rating);
 }
 
-export default function Trainer({ ctx }) {
+export default function Trainer({ ctx, picked, onConsumePicked }) {
   const [ready, setReady] = useState(false);
   const [srs, setSrs] = useState({});
   const [stats, setStats] = useState(null);
@@ -49,7 +40,7 @@ export default function Trainer({ ctx }) {
   const [pos, setPos] = useState(0);
 
   const [tick, setTick] = useState(0);
-  const [feedback, setFeedback] = useState(null);     // {tone:'good'|'bad'|'neutral', text}
+  const [feedback, setFeedback] = useState(null);
   const [hint, setHint] = useState(null);
   const [usedHelp, setUsedHelp] = useState(false);
   const [solvedLine, setSolvedLine] = useState(null);
@@ -60,18 +51,14 @@ export default function Trainer({ ctx }) {
       const s = (await ctx.storage.get(SRS_KEY)) || {};
       const st = (await ctx.storage.get(STATS_KEY)) || null;
       if (!live) return;
-      setSrs(s);
-      setStats(st);
-      setQueue(buildQueue(s, todayKey()));
-      setReady(true);
+      setSrs(s); setStats(st); setQueue(buildQueue(s, todayKey())); setReady(true);
     })();
     return () => { live = false; };
   }, []);
 
-  const puzzle = queue[pos] || null;
+  const puzzle = picked ? BY_ID[picked] : (queue[pos] || null);
   const session = useMemo(() => (puzzle ? createSession(puzzle) : null), [puzzle && puzzle.id]);
 
-  // reset the per-puzzle working state whenever the puzzle changes
   useEffect(() => { setFeedback(null); setHint(null); setUsedHelp(false); setSolvedLine(null); setTick(0); }, [puzzle && puzzle.id]);
 
   if (!ready) return <div className="chess-loading">…</div>;
@@ -85,22 +72,16 @@ export default function Trainer({ ctx }) {
     setSrs(nextSrs); ctx.storage.set(SRS_KEY, nextSrs);
     if (nextStats) { setStats(nextStats); ctx.storage.set(STATS_KEY, nextStats); }
   }
-
   function finish(good) {
     const entry = schedule(srs[puzzle.id], good);
-    const nextSrs = { ...srs, [puzzle.id]: entry };
-    const nextStats = tallyStats(stats, good);
-    persist(nextSrs, nextStats);
+    persist({ ...srs, [puzzle.id]: entry }, tallyStats(stats, good));
   }
 
   function onPick(from, to, promo) {
     if (solved) return;
     const r = session.tryMove(from, to, promo);
     setHint(null);
-    if (!r.correct) {
-      setFeedback({ tone: 'bad', text: 'Nicht ganz — versuch einen anderen Zug.' });
-      return;
-    }
+    if (!r.correct) { setFeedback({ tone: 'bad', text: 'Nicht ganz — versuch einen anderen Zug.' }); return; }
     setTick((t) => t + 1);
     if (r.done) {
       const clean = session.state().mistakes === 0 && !usedHelp;
@@ -110,28 +91,12 @@ export default function Trainer({ ctx }) {
       setFeedback({ tone: 'good', text: 'Richtig — weiter.' });
     }
   }
-
-  function showHint() {
-    if (solved) return;
-    setUsedHelp(true);
-    setHint(session.hintFrom());
-    setFeedback({ tone: 'neutral', text: 'Diese Figur zieht.' });
-  }
-
-  function reveal() {
-    if (solved) return;
-    const line = session.reveal();
-    setUsedHelp(true);
-    setTick((t) => t + 1);
-    finish(false);
-    setSolvedLine(line);
-    setFeedback({ tone: 'neutral', text: 'Lösung gezeigt.' });
-  }
-
+  function showHint() { if (solved) return; setUsedHelp(true); setHint(session.hintFrom()); setFeedback({ tone: 'neutral', text: 'Diese Figur zieht.' }); }
+  function reveal() { if (solved) return; const line = session.reveal(); setUsedHelp(true); setTick((t) => t + 1); finish(false); setSolvedLine(line); setFeedback({ tone: 'neutral', text: 'Lösung gezeigt.' }); }
   function next() {
+    if (picked) { onConsumePicked(); return; }
     if (pos + 1 < queue.length) { setPos(pos + 1); return; }
-    const q = buildQueue(srs, todayKey());
-    setQueue(q); setPos(0);
+    setQueue(buildQueue(srs, todayKey())); setPos(0);
   }
 
   const dueCount = PUZZLES.filter((p) => srs[p.id] && isDue(srs[p.id], todayKey())).length;
@@ -167,7 +132,7 @@ export default function Trainer({ ctx }) {
         {!solved && <button className="chess-btn" onClick={showHint}>Hinweis</button>}
         {!solved && <button className="chess-btn" onClick={reveal}>Lösung</button>}
         {solved && <button className="chess-btn primary" onClick={next}>Nächste</button>}
-        <span className="chess-due">{dueCount > 0 ? `${dueCount} fällig` : 'alles frisch'}</span>
+        <span className="chess-due">{picked ? 'aus Bibliothek' : (dueCount > 0 ? `${dueCount} fällig` : 'alles frisch')}</span>
       </div>
     </div>
   );

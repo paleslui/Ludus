@@ -1,21 +1,27 @@
-// modules/chess/index.jsx — the chess module: a tactics trainer that reuses the
-// same spaced-repetition idea as the vocabulary, on a board. Same module
-// contract as vocab (an id, a title, an accent and a Screen), so the Ludus
-// shell can show it as a second subject beside the words.
+// modules/chess/index.jsx — the chess module: a tactics trainer plus a library
+// to browse and pick exercises, reusing the same spaced-repetition idea as the
+// vocabulary, on a board. Same module contract as vocab (an id, a title, an
+// accent and a Screen), so the Ludus shell shows it as a second subject.
 import { useState } from 'react';
 import './chess.css';
 import Trainer from './Trainer.jsx';
+import Library from './Library.jsx';
 import Progress from './Progress.jsx';
 
 const ACCENT = '#8fb36b';                 // the module's identity green
 
 const TABS = [
   { id: 'trainer', label: 'Trainer' },
+  { id: 'library', label: 'Bibliothek' },
   { id: 'progress', label: 'Fortschritt' }
 ];
 
 function Screen({ ctx }) {
   const [tab, setTab] = useState('trainer');
+  const [picked, setPicked] = useState(null);
+
+  function openPuzzle(id) { setPicked(id); setTab('trainer'); }
+
   return (
     <div className="chess-screen" style={{ '--accent': ACCENT }}>
       <div className="tabs chess-tabs">
@@ -27,7 +33,9 @@ function Screen({ ctx }) {
           >{t.label}</button>
         ))}
       </div>
-      {tab === 'trainer' ? <Trainer ctx={ctx} /> : <Progress ctx={ctx} />}
+      {tab === 'trainer' && <Trainer ctx={ctx} picked={picked} onConsumePicked={() => setPicked(null)} />}
+      {tab === 'library' && <Library ctx={ctx} onOpen={openPuzzle} />}
+      {tab === 'progress' && <Progress ctx={ctx} />}
     </div>
   );
 }
