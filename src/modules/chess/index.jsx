@@ -8,7 +8,7 @@ import Trainer from './Trainer.jsx';
 import Library from './Library.jsx';
 import Progress from './Progress.jsx';
 
-const ACCENT = '#8fb36b';                 // the module's identity green
+const ACCENT = '#d6504c';                 // the module's identity red (Ludus = the red book)
 
 const TABS = [
   { id: 'trainer', label: 'Trainer' },

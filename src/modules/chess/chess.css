@@ -14,7 +14,7 @@
 .app .subject.on::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--accent); margin-right: 7px; vertical-align: middle; }
 
-.chess-screen { --sq-light: #2b2f2a; --sq-dark: #1d201c; --piece-b: #857f8f; }
+.chess-screen { --sq-light: #2e2624; --sq-dark: #1f1a19; --piece-b: #9a8f92; }
 .chess-tabs { display: flex; gap: 22px; margin: 10px 2px 18px; }
 .chess-tabs .tab {
   font-family: var(--mono, monospace); font-size: 13px; letter-spacing: .04em;
