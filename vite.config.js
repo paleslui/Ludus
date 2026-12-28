@@ -14,7 +14,7 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png', 'icons/favicon-32.png'],
       manifest: {
         name: 'Ludus',
         short_name: 'Ludus',
