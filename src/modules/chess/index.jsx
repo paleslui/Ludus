@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import './chess.css';
 import Trainer from './Trainer.jsx';
+import Arena from './Arena.jsx';
 import Library from './Library.jsx';
 import Progress from './Progress.jsx';
 
@@ -12,6 +13,7 @@ const ACCENT = '#d6504c';                 // the module's identity red (Ludus = 
 
 const TABS = [
   { id: 'trainer', label: 'Trainer' },
+  { id: 'spiel', label: 'Spiel' },
   { id: 'library', label: 'Bibliothek' },
   { id: 'progress', label: 'Fortschritt' }
 ];
@@ -34,6 +36,7 @@ function Screen({ ctx }) {
         ))}
       </div>
       {tab === 'trainer' && <Trainer ctx={ctx} picked={picked} onConsumePicked={() => setPicked(null)} />}
+      {tab === 'spiel' && <Arena ctx={ctx} />}
       {tab === 'library' && <Library ctx={ctx} onOpen={openPuzzle} />}
       {tab === 'progress' && <Progress ctx={ctx} />}
     </div>
