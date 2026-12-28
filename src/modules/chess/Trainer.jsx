@@ -54,6 +54,8 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
   const [usedHelp, setUsedHelp] = useState(false);
   const [solvedLine, setSolvedLine] = useState(null);
   const [play, setPlay] = useState(null);        // active reveal frame, or null
+  const [replay, setReplay] = useState(0);        // bump to re-start the same puzzle
+  const [practice, setPractice] = useState(false); // a repeat: don't touch the SRS again
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -70,12 +72,14 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
   const puzzle = picked ? BY_ID[picked] : (queue[pos] || null);
-  const session = useMemo(() => (puzzle ? createSession(puzzle) : null), [puzzle && puzzle.id]);
+  const session = useMemo(() => (puzzle ? createSession(puzzle) : null), [puzzle && puzzle.id, replay]);
 
   useEffect(() => {
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
     setPlay(null); setFeedback(null); setHint(null); setUsedHelp(false); setSolvedLine(null); setTick(0);
-  }, [puzzle && puzzle.id]);
+  }, [puzzle && puzzle.id, replay]);
+  // A genuinely new puzzle leaves practice mode; a repeat (replay bump) keeps it.
+  useEffect(() => { setPractice(false); }, [puzzle && puzzle.id]);
 
   if (!ready) return <div className="chess-loading">…</div>;
   if (!puzzle || !session) return <div className="chess-loading">Keine Aufgaben.</div>;
@@ -89,8 +93,15 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
     if (nextStats) { setStats(nextStats); ctx.storage.set(STATS_KEY, nextStats); }
   }
   function finish(good) {
+    if (practice) return;   // a repeat is just practice — the record already stands
     const entry = schedule(srs[puzzle.id], good);
     persist({ ...srs, [puzzle.id]: entry }, tallyStats(stats, good));
+  }
+
+  // Re-start the very same puzzle from the top (practice; the SRS stays put).
+  function repeat() {
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+    setPractice(true); setReplay((r) => r + 1);
   }
 
   function onPick(from, to, promo) {
@@ -200,6 +211,7 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
         {!solved && !play && <button className="chess-btn" onClick={showHint}>Hinweis</button>}
         {!solved && !play && <button className="chess-btn" onClick={reveal}>Lösung</button>}
         {play && <button className="chess-btn" disabled>Lösung …</button>}
+        {solved && <button className="chess-btn" onClick={repeat}>Wiederholen</button>}
         {solved && <button className="chess-btn primary" onClick={next}>Nächste</button>}
         <span className="chess-due">{picked ? 'aus Bibliothek' : (dueCount > 0 ? `${dueCount} fällig` : 'alles frisch')}</span>
       </div>
