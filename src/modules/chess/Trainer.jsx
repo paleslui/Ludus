@@ -5,7 +5,11 @@
 // words, on a board. Help used (a hint or the revealed line) means the puzzle
 // is not counted as clean and returns sooner. A puzzle opened from the library
 // is shown directly; "Nächste" then returns to the scheduled queue.
-import { useEffect, useMemo, useState } from 'react';
+//
+// "Lösung" doesn't jump to the end: it plays the remaining line move by move,
+// sliding each piece and lighting the file and rank it touches (on the board's
+// edges and in a readout below it), first the from-square, then the to-square.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Board from './Board.jsx';
 import { createSession } from './engine.js';
 import PUZZLES from './data/puzzles.json';
@@ -15,6 +19,11 @@ import { SRS_KEY, STATS_KEY, schedule, isDue, todayKey, tallyStats } from './srs
 const BAND_ORDER = { easy: 0, medium: 1, hard: 2 };
 const FILES = 'abcdefgh';
 const BY_ID = Object.fromEntries(PUZZLES.map((p) => [p.id, p]));
+
+// How long each beat of the reveal lasts: the from-square lit, then the slide
+// to the to-square.
+const FROM_MS = 440;
+const TO_MS = 660;
 
 function kingSquare(board, color) {
   for (let ri = 0; ri < 8; ri++) for (let fi = 0; fi < 8; fi++) {
@@ -44,6 +53,8 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
   const [hint, setHint] = useState(null);
   const [usedHelp, setUsedHelp] = useState(false);
   const [solvedLine, setSolvedLine] = useState(null);
+  const [play, setPlay] = useState(null);        // active reveal frame, or null
+  const timerRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -56,10 +67,15 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
     return () => { live = false; };
   }, []);
 
+  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
+
   const puzzle = picked ? BY_ID[picked] : (queue[pos] || null);
   const session = useMemo(() => (puzzle ? createSession(puzzle) : null), [puzzle && puzzle.id]);
 
-  useEffect(() => { setFeedback(null); setHint(null); setUsedHelp(false); setSolvedLine(null); setTick(0); }, [puzzle && puzzle.id]);
+  useEffect(() => {
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+    setPlay(null); setFeedback(null); setHint(null); setUsedHelp(false); setSolvedLine(null); setTick(0);
+  }, [puzzle && puzzle.id]);
 
   if (!ready) return <div className="chess-loading">…</div>;
   if (!puzzle || !session) return <div className="chess-loading">Keine Aufgaben.</div>;
@@ -78,7 +94,7 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
   }
 
   function onPick(from, to, promo) {
-    if (solved) return;
+    if (solved || play) return;
     const r = session.tryMove(from, to, promo);
     setHint(null);
     if (!r.correct) { setFeedback({ tone: 'bad', text: 'Nicht ganz — versuch einen anderen Zug.' }); return; }
@@ -91,8 +107,53 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
       setFeedback({ tone: 'good', text: 'Richtig — weiter.' });
     }
   }
-  function showHint() { if (solved) return; setUsedHelp(true); setHint(session.hintFrom()); setFeedback({ tone: 'neutral', text: 'Diese Figur zieht.' }); }
-  function reveal() { if (solved) return; const line = session.reveal(); setUsedHelp(true); setTick((t) => t + 1); finish(false); setSolvedLine(line); setFeedback({ tone: 'neutral', text: 'Lösung gezeigt.' }); }
+
+  function showHint() {
+    if (solved || play) return;
+    setUsedHelp(true); setHint(session.hintFrom());
+    setFeedback({ tone: 'neutral', text: 'Diese Figur zieht.' });
+  }
+
+  // Play the remaining line move by move. Each move is two beats: the from-square
+  // and its file/rank lit, then the piece slides to the to-square with its own
+  // file/rank lit. When the line is done, the real session is driven to solved.
+  function reveal() {
+    if (solved || play) return;
+    setUsedHelp(true);
+    const steps = session.plan();
+    if (!steps.length) {
+      const line = session.reveal(); finish(false);
+      setSolvedLine(line); setTick((t) => t + 1);
+      setFeedback({ tone: 'neutral', text: 'Lösung gezeigt.' });
+      return;
+    }
+
+    const frames = [];
+    let prev = st.board, ak = 1;
+    for (const s of steps) {
+      frames.push({ board: prev, last: null, glow: { file: s.from[0], rank: s.from[1] }, mark: s.from, sq: s.from, animKey: ak++ });
+      frames.push({ board: s.board, last: { from: s.from, to: s.to }, glow: { file: s.to[0], rank: s.to[1] }, mark: s.to, sq: s.to, animKey: ak++ });
+      prev = s.board;
+    }
+
+    let i = 0;
+    setFeedback({ tone: 'neutral', text: 'Lösung …' });
+    const run = () => {
+      if (i >= frames.length) {
+        timerRef.current = null;
+        session.reveal(); finish(false);
+        setSolvedLine(steps.map((s) => s.san));
+        setPlay(null); setTick((t) => t + 1);
+        setFeedback({ tone: 'neutral', text: 'Lösung gezeigt.' });
+        return;
+      }
+      const f = frames[i]; const isFrom = (i % 2 === 0); i++;
+      setPlay(f);
+      timerRef.current = setTimeout(run, isFrom ? FROM_MS : TO_MS);
+    };
+    run();
+  }
+
   function next() {
     if (picked) { onConsumePicked(); return; }
     if (pos + 1 < queue.length) { setPos(pos + 1); return; }
@@ -113,15 +174,22 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
       </div>
 
       <Board
-        board={st.board}
+        board={play ? play.board : st.board}
         orientation={session.solverColor}
-        last={st.last}
-        check={check}
+        last={play ? play.last : st.last}
+        check={play ? null : check}
         hint={hint}
-        interactive={!solved && st.solverToMove}
+        mark={play ? play.mark : null}
+        glow={play ? play.glow : null}
+        anim={play ? play.animKey : tick}
+        interactive={!play && !solved && st.solverToMove}
         getTargets={(sq) => session.targets(sq)}
         onPick={onPick}
       />
+
+      <div className={'chess-readout' + (play ? ' on' : '')} aria-hidden={!play}>
+        {play && <span className="chess-readout-sq">{play.sq}</span>}
+      </div>
 
       <div className={'chess-feedback ' + (feedback ? feedback.tone : '')} aria-live="polite" aria-atomic="true">
         {feedback ? feedback.text : (session.solverMoves > 1 ? 'Finde die stärkste Fortsetzung.' : 'Finde den besten Zug.')}
@@ -129,8 +197,9 @@ export default function Trainer({ ctx, picked, onConsumePicked }) {
       </div>
 
       <div className="chess-controls">
-        {!solved && <button className="chess-btn" onClick={showHint}>Hinweis</button>}
-        {!solved && <button className="chess-btn" onClick={reveal}>Lösung</button>}
+        {!solved && !play && <button className="chess-btn" onClick={showHint}>Hinweis</button>}
+        {!solved && !play && <button className="chess-btn" onClick={reveal}>Lösung</button>}
+        {play && <button className="chess-btn" disabled>Lösung …</button>}
         {solved && <button className="chess-btn primary" onClick={next}>Nächste</button>}
         <span className="chess-due">{picked ? 'aus Bibliothek' : (dueCount > 0 ? `${dueCount} fällig` : 'alles frisch')}</span>
       </div>

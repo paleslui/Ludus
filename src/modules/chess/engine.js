@@ -61,6 +61,23 @@ export function createSession(puzzle) {
     return san.slice();
   }
 
+  // The remaining line as discrete plies, each with the board AFTER it and who
+  // played it — for an animated reveal. Computed on a clone so it never disturbs
+  // the live session (reveal() still drives the real state to solved).
+  function plan() {
+    const clone = new Chess(game.fen());
+    const steps = [];
+    for (let p = ply; p < moves.length; p++) {
+      const u = moves[p];
+      const mv = clone.move(uciObj(u));
+      steps.push({
+        from: u.slice(0, 2), to: u.slice(2, 4), san: mv.san,
+        board: clone.board(), solver: (p - ply) % 2 === 0
+      });
+    }
+    return steps;
+  }
+
   function state() {
     return {
       board: game.board(),
@@ -76,7 +93,7 @@ export function createSession(puzzle) {
   }
 
   return {
-    state, targets, tryMove, reveal,
+    state, targets, tryMove, reveal, plan,
     hintFrom: () => (status === 'playing' ? expected().slice(0, 2) : null),
     solverColor, solverMoves: Math.ceil((moves.length - 1) / 2)
   };
