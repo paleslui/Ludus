@@ -8,9 +8,24 @@ import { TIP_FULL, TIP_HALF, TIP_NONE, sessionReport } from './games.js';
 //
 // `score` and `detail` are the game's own: words cleared, streak, seconds. The
 // movements below them are not, and are the point.
-export function GameSummary({ title, score, detail, log, best, tone, onAgain, onExit }) {
+export function GameSummary({ title, score, detail, log, best, tone, practice, onAgain, onExit }) {
   const r = sessionReport(log);
   const moved = [...r.up, ...r.down];
+
+  // A practice run (the calm, untimed Match) keeps no score and moves no
+  // levels, so there is nothing to tally — just a quiet "done, again?".
+  if (practice) {
+    return (
+      <div className="study-done">
+        <p className="game-over">{title}</p>
+        {detail && <p className="hint">{detail}</p>}
+        <div className="row-btns">
+          <button className="btn primary" onClick={onAgain}>Again</button>
+          <button className="btn ghost" onClick={onExit}>Back to the hall</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="study-done">

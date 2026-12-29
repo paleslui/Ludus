@@ -16,6 +16,7 @@ export const GAMES = [
   { id: 'speed', label: 'Speed', blurb: 'Six seconds a word. One miss ends it.' },
   { id: 'survival', label: 'Survival', blurb: 'Three lives, no finish line. It gets harder.' },
   { id: 'match', label: 'Match', blurb: 'Words and meanings, paired against the clock.' },
+  { id: 'matchcalm', label: 'Match · Calm', blurb: 'The same pairs — no clock, no scoring. Just learn.' },
   { id: 'seed', label: 'Seed', blurb: 'Pick the word’s first letters, then finish it.' }
 ];
 
@@ -112,6 +113,8 @@ export function playable(gameId, { deck = [], pool = [], mode = 'joker', pairs =
     // both to hold — the multiple-choice test is the stricter of the two.
     case 'survival': return canMultipleChoice(deck, pool, mode);
     case 'match': return canMatch(deck, mode, pairs);
+    // The calm, untimed study variant of Match — same grid, so the same test.
+    case 'matchcalm': return canMatch(deck, mode, pairs);
     case 'seed': return canSeed(deck, pool);
     default: return OK;
   }

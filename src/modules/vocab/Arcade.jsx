@@ -15,7 +15,7 @@ import { Seed } from './Seed.jsx';
 // The games, by id. Each one gets the same props and speaks the same two words
 // back — report() per answer, onEnd() when the run is over — so the shell never
 // learns anything about how a particular game works.
-const SCREENS = { learn: Learn, test: Test, type: Type, cloze: Cloze, speed: Speed, survival: Survival, match: Match, seed: Seed };
+const SCREENS = { learn: Learn, test: Test, type: Type, cloze: Cloze, speed: Speed, survival: Survival, match: Match, matchcalm: Match, seed: Seed };
 
 // The rail's shorthand for each game — one glyph, no image files, so the build
 // stays a single index.html. Purely decoration: the name is always beside it.
@@ -25,7 +25,7 @@ const SCREENS = { learn: Learn, test: Test, type: Type, cloze: Cloze, speed: Spe
 // Learn's is a fleuron — the printer's mark for "start reading here".
 // Seed's is a small solid triangle: a beginning that carries on.
 const GLYPHS = {
-  learn: '❧', test: '◧', type: '⌨︎', cloze: '▭', speed: '⚡︎', survival: '♥︎', match: '⧉', seed: '▸'
+  learn: '❧', test: '◧', type: '⌨︎', cloze: '▭', speed: '⚡︎', survival: '♥︎', match: '⧉', matchcalm: '▦', seed: '▸'
 };
 
 // What a game's personal best actually counts. Only the three games that keep
@@ -180,6 +180,7 @@ export function Arcade({ stats, onStats, settings, onSettings }) {
               hard={session.hard}
               joker={isJoker(session.mode)}
               best={(settings.bests || {})[session.game] || 0}
+              calm={session.game === 'matchcalm'}
               report={report}
               recordBest={v => recordBest(session.game, v)}
               onEnd={setEnded}
@@ -252,7 +253,7 @@ export function Arcade({ stats, onStats, settings, onSettings }) {
               </div>
             </div>
           )}
-          {featured.id === 'match' && (
+          {(featured.id === 'match' || featured.id === 'matchcalm') && (
             <div className="hero-knob">
               <span className="hero-knob-label">Pairs</span>
               <div className="chips">

@@ -16,24 +16,29 @@ import { NotEnough } from './GameSummary.jsx';
 // A wrong pairing costs three seconds and counts against the word you were
 // trying to place. Running out counts every unpaired word as a miss, which is
 // what it is.
-export function Match({ deck, joker, pairs, best, report, recordBest, onEnd, onExit }) {
+// `calm` is the untimed study variant (the "Match · Calm" game): no clock, no
+// time penalty, and no scoring at all — it never reports a result, so no word's
+// level moves and no best is kept. Everything else is the same grid, so it's
+// the same thing to learn, just without the pressure.
+export function Match({ deck, joker, pairs, best, report, recordBest, onEnd, onExit, calm }) {
+  const timed = !calm;
   const [grid] = useState(() => buildMatch(deck, { joker, size: normaliseMatchPairs(pairs) }));
   const [solved, setSolved] = useState([]);
   const [left, setLeft] = useState(null);
   const [right, setRight] = useState(null);
   const [wrong, setWrong] = useState(null);
   const [misses, setMisses] = useState(0);
-  const [remaining, setRemaining] = useState(() => matchTime(grid.size));
+  const [remaining, setRemaining] = useState(() => (calm ? 0 : matchTime(grid.size)));
   const over = useRef(false);
 
   useEffect(() => {
-    if (over.current || !grid.size) return undefined;
+    if (calm || over.current || !grid.size) return undefined;
     const id = setInterval(() => setRemaining(r => Math.max(0, r - TICK)), TICK);
     return () => clearInterval(id);
   }, [grid.size]);
 
   useEffect(() => {
-    if (remaining > 0 || over.current || !grid.size) return;
+    if (calm || remaining > 0 || over.current || !grid.size) return;
     for (const p of grid.pairs) if (!solved.includes(p.id)) report(p.entry, false);
     finish('Out of time');
   }, [remaining]);
@@ -49,6 +54,18 @@ export function Match({ deck, joker, pairs, best, report, recordBest, onEnd, onE
   function finish(why, cleared = solved.length) {
     if (over.current) return;
     over.current = true;
+    if (calm) {
+      // No score, no best, no levels moved — just a quiet close with a way to
+      // go again. (Calm only ever finishes by clearing the whole grid.)
+      onEnd({
+        practice: true,
+        title: 'All paired',
+        detail: misses > 0
+          ? `${misses} wrong pairing${misses === 1 ? '' : 's'} along the way`
+          : 'Cleared with none wrong'
+      });
+      return;
+    }
     const spare = cleared === grid.size ? Math.round(remaining / 1000) : 0;
     const beaten = recordBest(spare);
     onEnd({
@@ -76,16 +93,16 @@ export function Match({ deck, joker, pairs, best, report, recordBest, onEnd, onE
       setSolved(next);
       setLeft(null);
       setRight(null);
-      report(byId(id).entry, true);
+      if (!calm) report(byId(id).entry, true);   // calm keeps no score
       if (next.length === grid.size) finish('Grid cleared', next.length);
       return;
     }
 
     const attempted = side === 'left' ? id : other;   // the word being placed
-    report(byId(attempted).entry, false);
-    setMisses(m => m + 1);
+    if (!calm) report(byId(attempted).entry, false);  // calm keeps no score
+    setMisses(m => m + 1);                             // still flags the slip, gently
     setWrong(side === 'left' ? [id, other] : [other, id]);
-    setRemaining(r => Math.max(0, r - MATCH_PENALTY));
+    if (!calm) setRemaining(r => Math.max(0, r - MATCH_PENALTY));
     setLeft(null);
     setRight(null);
   }
@@ -117,16 +134,24 @@ export function Match({ deck, joker, pairs, best, report, recordBest, onEnd, onE
       <div className="study-bar">
         <span>{solved.length}/{grid.size} paired</span>
         <span className="study-mid">{misses > 0 ? `${misses} wrong` : ''}</span>
-        <span>{(remaining / 1000).toFixed(1)}s</span>
+        <span>{timed ? `${(remaining / 1000).toFixed(1)}s` : 'calm'}</span>
       </div>
 
-      <div className={'clock' + (share < 0.25 ? ' urgent' : '')}>
-        <span style={{ width: `${share * 100}%` }} />
-      </div>
-      <p className="hint clock-note">
-        {joker ? 'Each pair crosses two languages' : 'Word to meaning'} · a wrong
-        pairing costs {MATCH_PENALTY / 1000}s
-      </p>
+      {timed ? (
+        <>
+          <div className={'clock' + (share < 0.25 ? ' urgent' : '')}>
+            <span style={{ width: `${share * 100}%` }} />
+          </div>
+          <p className="hint clock-note">
+            {joker ? 'Each pair crosses two languages' : 'Word to meaning'} · a wrong
+            pairing costs {MATCH_PENALTY / 1000}s
+          </p>
+        </>
+      ) : (
+        <p className="hint clock-note">
+          {joker ? 'Each pair crosses two languages' : 'Word to meaning'} · no clock, no scoring — just learn
+        </p>
+      )}
 
       {/* the density follows the grid: four pairs get room to breathe, eight
           get tightened so sixteen cells still fit a phone without scrolling */}
