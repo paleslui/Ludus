@@ -1,14 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buildQuiz } from './cards.js';
 import { applyResult } from './model.js';
 
 // Multiple-Choice über ein Deck: Vorderseite als Frage, vier Rückseiten zur
 // Wahl. Eine Antwort pro Frage; danach Auflösung, dann weiter.
+// Tastatur (Desktop): 1–4 wählt eine Option, Enter / → geht weiter.
 export function Quiz({ deck, stats, onStats, onExit, count = 10 }) {
   const [rounds] = useState(() => buildQuiz(deck.cards, count));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
   const [right, setRight] = useState(0);
+
+  // Keyboard: 1–4 picks an option, Enter / → advances. Rebound each render so
+  // it sees the live question and answer state.
+  useEffect(() => {
+    function onKey(e) {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (!rounds.length) return;
+      const q = rounds[i];
+      const answered = picked !== null;
+      const k = e.key;
+      if (!answered) {
+        const n = parseInt(k, 10);
+        if (n >= 1 && n <= q.options.length) { e.preventDefault(); pick(q.options[n - 1]); }
+      } else if (k === 'Enter' || k === 'ArrowRight' || k === ' ') {
+        e.preventDefault(); next();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   if (!rounds.length) {
     return (
@@ -57,9 +79,11 @@ export function Quiz({ deck, stats, onStats, onExit, count = 10 }) {
       </div>
 
       <div className="deck-options">
-        {q.options.map(opt => (
+        {q.options.map((opt, n) => (
           <button key={opt.key} type="button" className={optionClass(opt)}
-            disabled={answered} onClick={() => pick(opt)}>{opt.text}</button>
+            disabled={answered} onClick={() => pick(opt)}>
+            <span className="deck-opt-n">{n + 1}</span>{opt.text}
+          </button>
         ))}
       </div>
 

@@ -1,0 +1,20 @@
+{
+  "id": "ds-skills",
+  "name": "DS- & Software-Skills",
+  "desc": "Daten-Handling, Big-O, Git, Testing, Design Patterns, SQL/DB — Code lesen & sauber arbeiten.",
+  "builtin": true,
+  "cards": [
+    { "id": "np-vectorise", "front": "numpy/pandas: Vektorisierung vs. Python-Loop — warum vektorisieren?", "back": "Vektorisierte Operationen laufen in C über das ganze Array, ohne Python-Schleifen-Overhead — oft 10–100× schneller und speicherfreundlicher." },
+    { "id": "pd-chained", "front": "pandas: Warum ist df[mask]['col'] = ... riskant?", "back": "Chained Indexing kann auf einer Kopie schreiben (SettingWithCopyWarning) → die Änderung geht verloren. Stattdessen df.loc[mask, 'col'] = ... verwenden.", "hint": ".loc statt zwei eckige Klammern." },
+    { "id": "pd-merge", "front": "pandas: Was kann merge still tun, das Bugs verursacht?", "back": "Ein merge kann Zeilen vervielfachen (many-to-many), die Reihenfolge ändern und bei fehlenden Keys NaN einführen. Immer Zeilenzahl und Keys vor/nach dem merge prüfen." },
+    { "id": "bigo-n2", "front": "Big-O: Was bedeutet O(n) vs. O(n²)?", "back": "O(n): Laufzeit wächst linear mit der Eingabe. O(n²): quadratisch (doppelte Eingabe → ~4× Zeit). Verschachtelte Loops über dieselben Daten sind oft O(n²)." },
+    { "id": "ds-deque", "front": "Datenstrukturen: Wann Liste, wann Deque?", "back": "Liste: schneller Index-Zugriff, teures Einfügen/Löschen am Anfang. Deque: O(1) an beiden Enden — für Queues/Sliding-Windows. Die Wahl erklärt, warum eine Operation teuer ist." },
+    { "id": "bigo-set", "front": "Big-O: Warum ist 'x in liste' langsam, 'x in set' schnell?", "back": "Listen-Membership ist O(n) (durchsucht alle Elemente). Set/Dict nutzen Hashing → im Schnitt O(1)." },
+    { "id": "git-bisect", "front": "Git: Wozu git bisect?", "back": "Binäre Suche durch die Commit-Historie, um den Commit zu finden, der einen Bug einführte — man markiert good/bad, git halbiert den Bereich automatisch." },
+    { "id": "test-why", "front": "Testing: Warum zentral beim LLM-gestützten Coding?", "back": "Tests verifizieren die (nicht vertrauenswürdige) Ausgabe automatisch und objektiv — sie fangen Regressionen und falsche Annahmen, bevor sie in die Analyse gelangen." },
+    { "id": "patterns-read", "front": "Design Patterns: Warum nützlich beim Code-Lesen?", "back": "Bekannte Muster (Factory, Strategy, Observer …) machen fremden Code schnell verständlich — man erkennt die Absicht der Struktur, statt sie neu zu rekonstruieren." },
+    { "id": "db-jsonl", "front": "Datenbanken: Warum ist append-only JSONL als Registry irgendwann falsch?", "back": "Kein Index, keine Transaktionen/Constraints, teure Queries, schwer konsistent zu halten. Ab einer gewissen Größe braucht es echte Storage (SQLite/DB) mit Abfragen." },
+    { "id": "sql-where-having", "front": "SQL: Unterschied WHERE vs. HAVING?", "back": "WHERE filtert Zeilen VOR der Aggregation. HAVING filtert Gruppen NACH GROUP BY (auf Aggregat-Ergebnisse)." },
+    { "id": "predict-first", "front": "Methode: Was heißt 'predict before you run'?", "back": "Vor jedem Experiment das erwartete Ergebnis aufschreiben und danach vergleichen — Abweichungen decken Denkfehler und Bugs auf, bevor man sie 'wegerklärt'." }
+  ]
+}

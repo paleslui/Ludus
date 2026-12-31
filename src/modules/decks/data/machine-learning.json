@@ -1,0 +1,15 @@
+{
+  "id": "machine-learning",
+  "name": "Machine Learning",
+  "desc": "Experimente richtig aufsetzen: Leakage, Baselines, Null-Modelle, Overfitting, PCA, torch.",
+  "builtin": true,
+  "cards": [
+    { "id": "ml-leakage", "front": "ML-Experiment: Was ist donor/patient leakage?", "back": "Zellen desselben Spenders landen in Train UND Test → das Modell lernt den Spender statt das Signal, Metriken sind überhöht. Splits müssen auf Spender-/Patientenebene erfolgen.", "hint": "Wer darf in beiden Splits sein?" },
+    { "id": "ml-baseline", "front": "ML: Warum braucht jedes Ergebnis eine triviale Baseline?", "back": "Ohne Baseline (z.B. Mehrheitsklasse, Zufall) weiß man nicht, ob ein Score gut ist. Im Lernplan wurden vier Ergebnisse von einer einzigen Baseline widerlegt." },
+    { "id": "ml-permutation", "front": "ML: Wozu ein Permutations-Null-Modell?", "back": "Labels werden zufällig permutiert und das Experiment wiederholt — zeigt, welchen Score man rein zufällig erreicht. Liegt das echte Ergebnis darin, ist es nicht signifikant." },
+    { "id": "ml-pfeatures", "front": "ML: Was ist das Problem bei 32 Features und 14 Trainingspunkten?", "back": "Mehr Features als Datenpunkte → das Modell kann perfekt overfitten/auswendig lernen; Ergebnisse generalisieren nicht (curse of dimensionality)." },
+    { "id": "stat-overfit", "front": "Modellwahl: Overfitting vs. Underfitting?", "back": "Overfitting: Modell lernt Rauschen, gut auf Train/schlecht auf Test. Underfitting: Modell zu einfach, schlecht auf beiden. Ziel ist die Balance (Generalisierung)." },
+    { "id": "stat-pca", "front": "Statistik: Wofür PCA?", "back": "Principal Component Analysis projiziert hochdimensionale Daten auf wenige orthogonale Achsen maximaler Varianz — zur Dimensionsreduktion, Visualisierung und Entrauschung vor Clustering." },
+    { "id": "torch-module", "front": "torch: Was ist ein nn.Module und wo beginnt Autograd?", "back": "nn.Module kapselt Parameter + forward(). Autograd verfolgt Operationen auf Tensoren mit requires_grad=True; backward() propagiert Gradienten, torch.no_grad() stoppt die Verfolgung." }
+  ]
+}

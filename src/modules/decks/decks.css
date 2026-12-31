@@ -69,3 +69,12 @@
 .browse-card { border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 13px; background: var(--panel); position: relative; }
 .browse-front { font-weight: 600; font-size: var(--fs-body); color: var(--ink); margin-bottom: 4px; padding-right: 54px; }
 .browse-back { font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+
+/* --- SRS additions ------------------------------------------------------- */
+.deck-tile-foot-right { display: flex; gap: 12px; align-items: center; }
+.deck-due { color: var(--accent); }
+.deck-opt-n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  margin-right: 10px; border: 1px solid var(--line); border-radius: var(--r-xs);
+  font-family: var(--mono); font-size: 10px; color: var(--muted); vertical-align: 1px; }
+.deck-opt.right .deck-opt-n { color: var(--lv-good); border-color: var(--lv-good); }
+.deck-opt.wrong .deck-opt-n { color: var(--danger); border-color: var(--danger); }

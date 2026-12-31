@@ -6,9 +6,13 @@
 // Built-in decks ship as JSON (the Bioinformatics starter). User decks live in
 // ctx.storage under DECKS_USER as { [id]: deck }; a built-in can be hidden but
 // never destroyed. Everything is local to this device, like the rest of Ludus.
-import bioinformatics from './data/bioinformatics.json';
+import bioinformatik from './data/bioinformatik.json';
+import machineLearning from './data/machine-learning.json';
+import dsSkills from './data/ds-skills.json';
 
-export const BUILTINS = [bioinformatics];
+// The built-in starter decks, split by theme (Quizlet-style sets): the study
+// plan's content as three focused decks rather than one big one.
+export const BUILTINS = [bioinformatik, machineLearning, dsSkills];
 
 export const DECKS_USER = 'decks.user';     // { [id]: deck } — the user's own decks
 export const DECKS_STATS = 'decks.stats';   // { 'deckId:cardId': stat } — per-card confidence
