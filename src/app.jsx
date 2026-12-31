@@ -3,6 +3,7 @@ import { storage } from './store.js';
 import { scheduler } from './services/scheduler.js';
 import Vocab from './modules/vocab/index.jsx';
 import Chess from './modules/chess/index.jsx';
+import Decks from './modules/decks/index.jsx';
 
 // The host shell. Ludus began as the lifted vocabulary module and IS the app;
 // chess is the second subject, so the shell now switches between them at the
@@ -12,7 +13,8 @@ import Chess from './modules/chess/index.jsx';
 // dataVersion has.
 const SUBJECTS = [
   { id: 'vocab', label: 'Wörter', mod: Vocab },
-  { id: 'chess', label: 'Schach', mod: Chess }
+  { id: 'chess', label: 'Schach', mod: Chess },
+  { id: 'decks', label: 'Karten', mod: Decks }
 ];
 
 export function App() {
